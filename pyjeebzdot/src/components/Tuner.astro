@@ -1,0 +1,817 @@
+---
+// The writings as stations on an FM radio. Each writing broadcasts on its own
+// frequency (lib/stations.ts), and the page is the radio: drag the needle
+// along the dial, scroll it sideways, or step it with the arrow keys, and the
+// card under the dial clears out of static as you come in on a station. Let
+// go near one and the needle settles onto it; the meter fills and STEREO
+// lights. Seek jumps to the next station either way, and the presets are the
+// writings in order, one button each.
+//
+// Between stations the card dissolves into the film grain, and with sound on
+// there's a hiss to match (lib/sound.ts). Landing on a station, its card is
+// the way in.
+//
+// Without JS the newest writing is tuned in, and the presets and the
+// stations on the dial are plain links. With reduced motion the needle jumps
+// rather than sweeps, and the static doesn't crawl.
+
+import { BAND, DIAL, position, type Station } from "../lib/stations";
+
+interface Props {
+  stations: Station[]; // oldest first
+}
+
+const { stations } = Astro.props;
+const tuned = stations[stations.length - 1];
+const PRESETS = 6;
+
+const ticks = Array.from(
+  { length: (DIAL.high - DIAL.low) * 2 - 1 },
+  (_, i) => 88 + i / 2,
+);
+const labels = [88, 92, 96, 100, 104, 108];
+
+const month = (d?: Date) =>
+  d
+    ?.toLocaleDateString("en-US", {
+      month: "short",
+      year: "numeric",
+      timeZone: "UTC",
+    })
+    .toUpperCase();
+const pct = (f: number) => `${(position(f) * 100).toFixed(3)}%`;
+---
+
+<section
+  class="tuner"
+  data-tuner
+  data-low={DIAL.low}
+  data-high={DIAL.high}
+  data-band-low={BAND.low}
+  data-band-high={BAND.high}
+  data-tuned={tuned.frequency}
+  aria-label="Writings, tuned like a radio"
+>
+  <div class="panel rounded-2xl bg-zinc-100 p-4 sm:p-5">
+    <div class="flex items-end justify-between gap-3">
+      <p class="flex items-baseline gap-2">
+        <span class="font-mono text-[11px] tracking-wider text-zinc-400"
+          >FM</span
+        >
+        <output
+          class="readout font-mono text-[2.5rem] leading-none tracking-tight text-black tabular-nums"
+          data-readout>{tuned.frequency.toFixed(1)}</output
+        >
+        <span class="font-mono text-[11px] tracking-wider text-zinc-400"
+          >MHz</span
+        >
+      </p>
+
+      <div class="flex items-center gap-3 pb-1">
+        <span class="meter" aria-hidden="true">
+          {[0, 1, 2, 3, 4].map(() => <span data-bar data-on="" />)}
+        </span>
+        <span class="stereo" data-stereo data-on="">Stereo</span>
+      </div>
+    </div>
+
+    <div
+      class="dial mt-5"
+      data-dial
+      role="slider"
+      tabindex="0"
+      aria-label="Tuning"
+      aria-valuemin={BAND.low}
+      aria-valuemax={BAND.high}
+      aria-valuenow={tuned.frequency}
+      aria-valuetext={`${tuned.frequency.toFixed(1)} FM, ${tuned.title}`}
+    >
+      <div class="band" data-band>
+        <div class="stations">
+          {
+            stations.map((s) => (
+              <a
+                href={`/writings/${s.slug}`}
+                class="station"
+                style={`left:${pct(s.frequency)}`}
+                data-station={s.slug}
+                data-frequency={s.frequency}
+                tabindex="-1"
+                aria-hidden="true"
+              />
+            ))
+          }
+        </div>
+
+        <svg
+          class="scale text-zinc-400"
+          viewBox="0 0 1000 24"
+          preserveAspectRatio="none"
+          aria-hidden="true"
+        >
+          {
+            ticks.map((f) => {
+              const x = position(f) * 1000;
+              const major = f % 2 === 0;
+              return (
+                <line
+                  x1={x}
+                  x2={x}
+                  y1={major ? 0 : 8}
+                  y2="24"
+                  stroke="currentColor"
+                  stroke-width={major ? 1.25 : 0.75}
+                  vector-effect="non-scaling-stroke"
+                />
+              );
+            })
+          }
+        </svg>
+
+        <div class="labels" aria-hidden="true">
+          {labels.map((f) => <span style={`left:${pct(f)}`}>{f}</span>)}
+        </div>
+
+        <div
+          class="needle"
+          style={`transform:translateX(${pct(tuned.frequency)})`}
+          data-needle
+          aria-hidden="true"
+        >
+        </div>
+      </div>
+    </div>
+
+    <div class="mt-5 flex items-center justify-between gap-2">
+      <button type="button" class="seek" data-seek="-1">
+        <span aria-hidden="true">◂◂</span> Seek
+        <span class="sr-only">down</span>
+      </button>
+      <span
+        class="hidden font-mono text-[11px] tracking-wider text-zinc-400 sm:block"
+      >
+        Drag, scroll or use ← →
+      </span>
+      <button type="button" class="seek" data-seek="1">
+        Seek <span aria-hidden="true">▸▸</span>
+        <span class="sr-only">up</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="air mt-7">
+    <div class="fuzz" data-fuzz aria-hidden="true"></div>
+    <div class="copy" data-copy>
+      {
+        stations.map((s) => (
+          <article
+            class="card"
+            data-card={s.slug}
+            data-on={s === tuned ? "" : undefined}
+          >
+            <p class="font-mono text-[11px] tracking-wider text-zinc-400 uppercase">
+              {s.frequency.toFixed(1)} FM · {month(s.publishedAt)} · {s.minutes}{" "}
+              min read
+            </p>
+            <h2 class="mt-2 font-serif text-[1.75rem] leading-tight tracking-tight text-balance text-black">
+              <a href={`/writings/${s.slug}`} data-cuelume-toggle="page">
+                {s.title}
+              </a>
+            </h2>
+            {s.description && (
+              <p class="mt-1.5 text-zinc-500">{s.description}</p>
+            )}
+            <a
+              href={`/writings/${s.slug}`}
+              class="listen mt-4 inline-flex items-center gap-1.5 font-mono text-[11px] tracking-wider text-black uppercase"
+              data-cuelume-toggle="page"
+            >
+              Listen in <span aria-hidden="true">→</span>
+            </a>
+          </article>
+        ))
+      }
+      <div class="card" data-card="">
+        <p class="font-mono text-[11px] tracking-wider text-zinc-400 uppercase">
+          No signal
+        </p>
+        <p
+          class="mt-2 font-serif text-[1.75rem] leading-tight tracking-tight text-zinc-400"
+        >
+          Only static here.
+        </p>
+        <p class="mt-1.5 text-zinc-500">Keep turning, or pick a preset.</p>
+      </div>
+    </div>
+  </div>
+
+  <ol class="presets mt-8" aria-label="Presets">
+    {
+      Array.from({ length: Math.max(PRESETS, stations.length) }, (_, i) => {
+        const s = stations[i];
+        return (
+          <li>
+            {s ? (
+              <a
+                href={`/writings/${s.slug}`}
+                class="preset"
+                data-preset={s.slug}
+                data-on={s === tuned ? "" : undefined}
+                data-cuelume-hover="tick"
+              >
+                <span class="num">{i + 1}</span>
+                <span class="truncate">{s.shortTitle}</span>
+              </a>
+            ) : (
+              <span class="preset empty" aria-hidden="true">
+                <span class="num">{i + 1}</span>
+                <span>—</span>
+              </span>
+            )}
+          </li>
+        );
+      })
+    }
+  </ol>
+</section>
+
+<style>
+  .dial {
+    position: relative;
+    height: 4.25rem;
+    overflow: hidden;
+    cursor: ew-resize;
+    touch-action: pan-y;
+    user-select: none;
+    -webkit-user-select: none;
+    outline: none;
+    border-radius: 0.375rem;
+  }
+
+  .dial:focus-visible {
+    box-shadow: 0 0 0 2px var(--color-accent);
+  }
+
+  /* The scale sits in from the dial's edges so its end labels show whole. */
+  .band {
+    position: absolute;
+    inset: 0 0.75rem;
+  }
+
+  /* Wide enough for 107.9, so the readout never shifts as it changes. */
+  .readout {
+    display: inline-block;
+    min-width: 5ch;
+    text-align: right;
+  }
+
+  .stations {
+    position: absolute;
+    inset: 0 0 auto;
+    height: 1.25rem;
+  }
+
+  /* A station on the dial: a short bar with a dot on top. */
+  .station {
+    position: absolute;
+    top: 0;
+    width: 1.25rem;
+    height: 1.25rem;
+    translate: -50% 0;
+    cursor: pointer;
+  }
+
+  .station::before {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 0.2rem;
+    width: 0.375rem;
+    height: 0.375rem;
+    translate: -50% 0;
+    border-radius: 999px;
+    background: var(--color-black);
+  }
+
+  .station::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 0.7rem;
+    width: 1px;
+    height: 0.55rem;
+    background: var(--color-black);
+  }
+
+  .scale {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 1.4rem;
+    width: 100%;
+    height: 1.5rem;
+  }
+
+  .labels {
+    position: absolute;
+    inset: auto 0 0;
+    height: 1rem;
+
+    span {
+      position: absolute;
+      translate: -50% 0;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      line-height: 1rem;
+      color: var(--color-zinc-400);
+    }
+  }
+
+  /* The needle spans the dial so its translate is a share of the dial's
+     width; the line itself is its left edge. */
+  .needle {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    will-change: transform;
+  }
+
+  .needle::before {
+    content: "";
+    position: absolute;
+    left: -1px;
+    top: 0;
+    bottom: 0;
+    width: 2px;
+    border-radius: 2px;
+    background: var(--color-accent);
+    box-shadow: 0 0 10px
+      color-mix(in srgb, var(--color-accent) 60%, transparent);
+  }
+
+  .meter {
+    display: flex;
+    align-items: flex-end;
+    gap: 2px;
+    height: 1rem;
+
+    span {
+      width: 3px;
+      border-radius: 1px;
+      background: var(--color-zinc-300);
+      transition: background-color 120ms ease;
+    }
+
+    span:nth-child(1) {
+      height: 20%;
+    }
+    span:nth-child(2) {
+      height: 40%;
+    }
+    span:nth-child(3) {
+      height: 60%;
+    }
+    span:nth-child(4) {
+      height: 80%;
+    }
+    span:nth-child(5) {
+      height: 100%;
+    }
+
+    span[data-on] {
+      background: var(--color-black);
+    }
+  }
+
+  .stereo {
+    border: 1px solid var(--color-zinc-300);
+    border-radius: 999px;
+    padding: 0.1rem 0.45rem;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--color-zinc-400);
+    transition:
+      color 120ms ease,
+      border-color 120ms ease;
+  }
+
+  .stereo[data-on] {
+    border-color: var(--color-accent);
+    color: var(--color-accent);
+  }
+
+  .seek {
+    border-radius: 999px;
+    padding: 0.35rem 0.75rem;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--color-zinc-600);
+    background: var(--color-white);
+    box-shadow: 0 0 0 1px var(--color-zinc-200);
+    transition:
+      color 150ms ease,
+      scale 120ms ease;
+  }
+
+  .seek:active {
+    scale: 0.96;
+  }
+
+  .seek:focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .seek:hover {
+      color: var(--color-black);
+    }
+  }
+
+  /* Every card shares one cell, so the page never jumps as they swap. */
+  .air {
+    position: relative;
+  }
+
+  .copy {
+    display: grid;
+  }
+
+  .card {
+    grid-area: 1 / 1;
+    visibility: hidden;
+  }
+
+  .card[data-on] {
+    visibility: visible;
+  }
+
+  .listen {
+    border-bottom: 1px solid var(--color-zinc-300);
+    padding-bottom: 2px;
+    transition: border-color 150ms ease;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .listen:hover {
+      border-color: transparent;
+    }
+
+    .card h2 a {
+      transition: color 150ms ease;
+    }
+
+    .card h2 a:hover {
+      color: var(--color-zinc-500);
+    }
+  }
+
+  /* Static over the card: the site's film grain, thick, crawling only while
+     the dial moves. Its opacity is how far off a station the needle sits. */
+  .fuzz {
+    position: absolute;
+    inset: -0.75rem -0.5rem;
+    z-index: 1;
+    pointer-events: none;
+    opacity: 0;
+    border-radius: 0.75rem;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 2.4 -.6'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    [data-tuning] .fuzz {
+      animation: crawl 0.24s steps(1) infinite;
+    }
+  }
+
+  @keyframes crawl {
+    0% {
+      background-position: 0 0;
+    }
+    25% {
+      background-position: -37px 51px;
+    }
+    50% {
+      background-position: 63px -22px;
+    }
+    75% {
+      background-position: -18px -70px;
+    }
+  }
+
+  .presets {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.5rem;
+  }
+
+  @media (min-width: 640px) {
+    .presets {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+
+  .preset {
+    display: flex;
+    align-items: baseline;
+    gap: 0.5rem;
+    min-width: 0;
+    border-radius: 0.625rem;
+    padding: 0.55rem 0.7rem;
+    font-size: 0.875rem;
+    color: var(--color-zinc-700);
+    box-shadow: 0 0 0 1px var(--color-zinc-200);
+    transition:
+      box-shadow 150ms ease,
+      color 150ms ease;
+
+    .num {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--color-zinc-400);
+    }
+  }
+
+  .preset[data-on] {
+    color: var(--color-black);
+    box-shadow: 0 0 0 1.5px var(--color-accent);
+
+    .num {
+      color: var(--color-accent);
+    }
+  }
+
+  .preset.empty {
+    color: var(--color-zinc-300);
+    box-shadow: 0 0 0 1px var(--color-zinc-100);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    a.preset:hover {
+      color: var(--color-black);
+    }
+  }
+</style>
+
+<script>
+  import { sound } from "../lib/sound";
+
+  const root = document.querySelector<HTMLElement>("[data-tuner]");
+  if (root) {
+    const LOW = Number(root.dataset.low);
+    const HIGH = Number(root.dataset.high);
+    const BAND_LOW = Number(root.dataset.bandLow);
+    const BAND_HIGH = Number(root.dataset.bandHigh);
+    // How far either side of a station it can still be heard.
+    const REACH = 0.6;
+
+    const dial = root.querySelector<HTMLElement>("[data-dial]")!;
+    const band = root.querySelector<HTMLElement>("[data-band]")!;
+    const needle = root.querySelector<HTMLElement>("[data-needle]")!;
+    const readout = root.querySelector<HTMLElement>("[data-readout]")!;
+    const bars = [...root.querySelectorAll<HTMLElement>("[data-bar]")];
+    const stereo = root.querySelector<HTMLElement>("[data-stereo]")!;
+    const fuzz = root.querySelector<HTMLElement>("[data-fuzz]")!;
+    const copy = root.querySelector<HTMLElement>("[data-copy]")!;
+    const cards = [...root.querySelectorAll<HTMLElement>("[data-card]")];
+    const presets = [...root.querySelectorAll<HTMLElement>("[data-preset]")];
+    const markers = [...root.querySelectorAll<HTMLElement>("[data-station]")];
+    const stations = markers.map((m) => ({
+      slug: m.dataset.station!,
+      frequency: Number(m.dataset.frequency),
+      href: m.getAttribute("href")!,
+      title:
+        root
+          .querySelector(`[data-card="${m.dataset.station}"] h2`)
+          ?.textContent?.trim() ?? "",
+    }));
+    const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    let f = Number(root.dataset.tuned);
+    let shown = cards.find((c) => c.hasAttribute("data-on"))!;
+    let wasLocked = true;
+    let raf = 0;
+    let quiet = 0;
+
+    const clamp = (x: number) => Math.min(BAND_HIGH, Math.max(BAND_LOW, x));
+    const nearest = (x: number) => {
+      let best = stations[0];
+      for (const s of stations) {
+        if (Math.abs(s.frequency - x) < Math.abs(best.frequency - x)) best = s;
+      }
+      return { station: best, distance: Math.abs(best.frequency - x) };
+    };
+    const locked = () => nearest(f).distance < 0.05;
+
+    // Draws everything that follows the needle. `moving` is the listener's
+    // own hand on the dial: only then does the static hiss and crawl.
+    const render = (moving = false) => {
+      const { station, distance } = nearest(f);
+      const signal = Math.max(0, 1 - distance / REACH);
+      const isLocked = distance < 0.05;
+
+      needle.style.transform = `translateX(${((f - LOW) / (HIGH - LOW)) * 100}%)`;
+      readout.textContent = f.toFixed(1);
+      bars.forEach((bar, i) =>
+        bar.toggleAttribute("data-on", signal > i * 0.2 + 0.01),
+      );
+      stereo.toggleAttribute("data-on", isLocked);
+
+      const card =
+        signal > 0.08
+          ? cards.find((c) => c.dataset.card === station.slug)!
+          : cards.find((c) => c.dataset.card === "")!;
+      if (card !== shown) {
+        shown.removeAttribute("data-on");
+        card.setAttribute("data-on", "");
+        shown = card;
+      }
+      const onAir = card.dataset.card !== "";
+      copy.style.opacity = onAir ? String(0.15 + 0.85 * signal ** 1.4) : "";
+      copy.style.filter =
+        onAir && signal < 1 ? `blur(${((1 - signal) * 3).toFixed(2)}px)` : "";
+      fuzz.style.opacity = String((1 - signal) * 0.6);
+
+      presets.forEach((p) =>
+        p.toggleAttribute(
+          "data-on",
+          isLocked && p.dataset.preset === station.slug,
+        ),
+      );
+      dial.setAttribute("aria-valuenow", f.toFixed(1));
+      dial.setAttribute(
+        "aria-valuetext",
+        `${f.toFixed(1)} FM, ${isLocked ? station.title : "static"}`,
+      );
+
+      if (isLocked && !wasLocked) sound.lock();
+      wasLocked = isLocked;
+
+      if (moving) {
+        root.setAttribute("data-tuning", "");
+        sound.staticLevel(1 - signal);
+        clearTimeout(quiet);
+        quiet = window.setTimeout(() => {
+          root.removeAttribute("data-tuning");
+          sound.staticLevel(0);
+        }, 350);
+      }
+    };
+
+    // Sweeps the needle to a frequency, quicker over short distances.
+    const glide = (to: number, ms?: number) => {
+      cancelAnimationFrame(raf);
+      const from = f;
+      const duration = reduce
+        ? 0
+        : (ms ?? Math.min(900, 240 + Math.abs(to - from) * 55));
+      if (!duration) {
+        f = to;
+        render();
+        return;
+      }
+      const start = performance.now();
+      const step = (now: number) => {
+        const t = Math.min(1, (now - start) / duration);
+        // ease-in-out quart: the needle gathers speed, then settles
+        const e = t < 0.5 ? 8 * t ** 4 : 1 - (-2 * t + 2) ** 4 / 2;
+        f = from + (to - from) * e;
+        render(true);
+        if (t < 1) raf = requestAnimationFrame(step);
+      };
+      raf = requestAnimationFrame(step);
+    };
+
+    // Let go near a station and the needle finds it.
+    const settle = () => {
+      const { station, distance } = nearest(f);
+      if (distance > 0 && distance < REACH) {
+        glide(station.frequency, 160 + distance * 320);
+      }
+    };
+
+    const seek = (direction: 1 | -1) => {
+      const ahead = stations
+        .filter((s) => (s.frequency - f) * direction > 0.05)
+        .sort((a, b) => (a.frequency - b.frequency) * direction);
+      // Past the last station, wrap round to the first.
+      const next =
+        ahead[0] ??
+        [...stations].sort(
+          (a, b) => (a.frequency - b.frequency) * direction,
+        )[0];
+      glide(next.frequency);
+    };
+
+    // Dragging along the dial.
+    const fromPointer = (x: number) => {
+      const rect = band.getBoundingClientRect();
+      f = clamp(LOW + ((x - rect.left) / rect.width) * (HIGH - LOW));
+      render(true);
+    };
+    let dragging = false;
+    dial.addEventListener("pointerdown", (event) => {
+      if ((event.target as Element).closest("[data-station]")) return;
+      cancelAnimationFrame(raf);
+      dragging = true;
+      dial.setPointerCapture(event.pointerId);
+      fromPointer(event.clientX);
+    });
+    dial.addEventListener("pointermove", (event) => {
+      if (dragging) fromPointer(event.clientX);
+    });
+    const release = () => {
+      if (!dragging) return;
+      dragging = false;
+      settle();
+    };
+    dial.addEventListener("pointerup", release);
+    dial.addEventListener("pointercancel", release);
+
+    // Sideways scrolling tunes; scrolling down the page still scrolls it.
+    let wheelEnd = 0;
+    dial.addEventListener(
+      "wheel",
+      (event) => {
+        const sideways = Math.abs(event.deltaX) > Math.abs(event.deltaY);
+        if (!sideways && !event.shiftKey) return;
+        event.preventDefault();
+        cancelAnimationFrame(raf);
+        f = clamp(f + (sideways ? event.deltaX : event.deltaY) * 0.01);
+        render(true);
+        clearTimeout(wheelEnd);
+        wheelEnd = window.setTimeout(settle, 180);
+      },
+      { passive: false },
+    );
+
+    // Arrow keys step a channel (0.2 MHz) at a time, which lands exactly on
+    // every station; Page Up/Down seek; Enter opens what's playing.
+    dial.addEventListener("keydown", (event) => {
+      const channel = (x: number) =>
+        Math.round((BAND_LOW + Math.round((x - BAND_LOW) / 0.2) * 0.2) * 10) /
+        10;
+      const step = (d: number) => glide(clamp(channel(f + d)), 110);
+      switch (event.key) {
+        case "ArrowRight":
+        case "ArrowUp":
+          step(0.2);
+          break;
+        case "ArrowLeft":
+        case "ArrowDown":
+          step(-0.2);
+          break;
+        case "PageUp":
+          seek(1);
+          break;
+        case "PageDown":
+          seek(-1);
+          break;
+        case "Home":
+          glide(BAND_LOW);
+          break;
+        case "End":
+          glide(BAND_HIGH);
+          break;
+        case "Enter":
+          if (locked()) {
+            sound.nav();
+            location.href = nearest(f).station.href;
+          }
+          break;
+        default:
+          return;
+      }
+      event.preventDefault();
+    });
+
+    root
+      .querySelectorAll<HTMLElement>("[data-seek]")
+      .forEach((button) =>
+        button.addEventListener("click", () =>
+          seek(Number(button.dataset.seek) as 1 | -1),
+        ),
+      );
+
+    // A station mark or a preset tunes in first; once it's playing, it opens.
+    const tuneOrOpen = (slug: string) => (event: MouseEvent) => {
+      const station = stations.find((s) => s.slug === slug)!;
+      if (locked() && nearest(f).station === station) {
+        sound.nav();
+        return;
+      }
+      event.preventDefault();
+      glide(station.frequency);
+    };
+    markers.forEach((m) =>
+      m.addEventListener("click", tuneOrOpen(m.dataset.station!)),
+    );
+    presets.forEach((p) =>
+      p.addEventListener("click", tuneOrOpen(p.dataset.preset!)),
+    );
+  }
+</script>

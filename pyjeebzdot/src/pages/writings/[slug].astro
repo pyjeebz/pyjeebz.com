@@ -4,21 +4,28 @@ import { getCollection, render, type CollectionEntry } from "astro:content";
 import Layout from "../../layouts/Layout.astro";
 import CodeBlock from "../../components/CodeBlock.astro";
 import { TableOfContents } from "../../components/TableOfContents.tsx";
+import Frequency from "../../components/Frequency.astro";
 import { getOpenGraphImage } from "../../lib/og";
+import { tune, type Station } from "../../lib/stations";
 
 export async function getStaticPaths() {
   const entries = await getCollection("writings");
+  const stations = tune(entries);
   return entries.map((entry) => ({
     params: { slug: entry.id },
-    props: { entry },
+    props: {
+      entry,
+      station: stations.find((station) => station.slug === entry.id)!,
+    },
   }));
 }
 
 type Props = {
   entry: CollectionEntry<"writings">;
+  station: Station;
 };
 
-const { entry } = Astro.props;
+const { entry, station } = Astro.props;
 const { Content, headings } = await render(entry);
 
 const tocHeadings = headings
@@ -67,8 +74,24 @@ const articleData = data.publishedAt
         </p>
       )
     }
+    <Frequency station={station} />
   </header>
   <article>
     <Content components={{ pre: CodeBlock }} />
   </article>
+  <footer
+    class="mt-16 flex items-center gap-3 font-mono text-[11px] tracking-wider text-zinc-400 uppercase"
+  >
+    <span class="h-px grow bg-zinc-200"></span>
+    End of transmission
+    <span class="h-px grow bg-zinc-200"></span>
+  </footer>
+  <p class="mt-3 text-center">
+    <a
+      href="/writings"
+      data-cuelume-toggle="page"
+      class="font-mono text-[11px] tracking-wider text-zinc-500 uppercase transition-colors hover:text-black"
+      >Tune to another station</a
+    >
+  </p>
 </Layout>
