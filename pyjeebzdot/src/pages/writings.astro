@@ -1,11 +1,11 @@
 ---
 import Layout from "../layouts/Layout.astro";
-import { getCollection } from "astro:content";
 import { BackButton } from "../components/BackButton";
 import Tuner from "../components/Tuner.astro";
 import { tune } from "../lib/stations";
+import { getWritings } from "../lib/writings";
 
-const stations = tune(await getCollection("writings"));
+const stations = tune(await getWritings());
 ---
 
 <Layout

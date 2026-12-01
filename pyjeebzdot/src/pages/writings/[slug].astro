@@ -1,15 +1,16 @@
 ---
 import "../../styles/_article.css";
-import { getCollection, render, type CollectionEntry } from "astro:content";
+import { render, type CollectionEntry } from "astro:content";
 import Layout from "../../layouts/Layout.astro";
 import CodeBlock from "../../components/CodeBlock.astro";
-import { TableOfContents } from "../../components/TableOfContents.tsx";
+import TableOfContents from "../../components/TableOfContents.astro";
 import Frequency from "../../components/Frequency.astro";
 import { getOpenGraphImage } from "../../lib/og";
 import { tune, type Station } from "../../lib/stations";
+import { getWritings } from "../../lib/writings";
 
 export async function getStaticPaths() {
-  const entries = await getCollection("writings");
+  const entries = await getWritings();
   const stations = tune(entries);
   return entries.map((entry) => ({
     params: { slug: entry.id },
@@ -53,7 +54,6 @@ const articleData = data.publishedAt
   articleData={articleData}
 >
   <TableOfContents
-    client:load
     headings={tocHeadings}
     title={data.shortTitle ?? data.title}
   />

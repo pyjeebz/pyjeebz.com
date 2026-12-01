@@ -90,7 +90,6 @@ const faviconSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${VB}">
 // Raster SVG for sharp (librsvg ignores the media query above).
 const rasterSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${VB}">${pathEl("#000")}</svg>`;
 
-const ICO_SIZE = 32;
 const SIZES: Array<{ file: string; size: number; background: string | null }> = [
   { file: "apple-touch-icon.png", size: 180, background: "#ffffff" },
   { file: "android-chrome-192x192.png", size: 192, background: "#ffffff" },
