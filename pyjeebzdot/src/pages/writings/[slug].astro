@@ -52,6 +52,7 @@ const articleData = data.publishedAt
   keywords={data.seo?.keywords}
   ogImageUrl={ogImageUrl}
   articleData={articleData}
+  fonts={["/fonts/newsreader-italic.woff2"]}
 >
   <TableOfContents
     headings={tocHeadings}
@@ -80,7 +81,7 @@ const articleData = data.publishedAt
     <Content components={{ pre: CodeBlock }} />
   </article>
   <footer
-    class="mt-16 flex items-center gap-3 font-mono text-[11px] tracking-wider text-zinc-400 uppercase"
+    class="mt-16 flex items-center gap-3 font-mono text-[11px] tracking-wider text-zinc-500 uppercase"
   >
     <span class="h-px grow bg-zinc-200"></span>
     End of transmission

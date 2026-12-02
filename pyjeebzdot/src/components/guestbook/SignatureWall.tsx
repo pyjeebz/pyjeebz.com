@@ -400,7 +400,7 @@ export function SignatureWall() {
       </div>
 
       {wall !== "ready" || count === 0 ? (
-        <p className="pointer-events-none absolute inset-x-0 top-1/2 -translate-y-1/2 px-4 text-center text-sm text-zinc-400">
+        <p className="pointer-events-none absolute inset-x-0 top-1/2 -translate-y-1/2 px-4 text-center text-sm text-zinc-500">
           {wall === "loading"
             ? "Gathering signatures…"
             : wall === "offline"
@@ -424,7 +424,7 @@ export function SignatureWall() {
 
       <div className="absolute inset-x-0 bottom-0 flex flex-col items-center gap-2 p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
         {count > 0 ? (
-          <p className="text-xs text-zinc-400 tabular-nums">
+          <p className="text-xs text-zinc-500 tabular-nums">
             {count} {count === 1 ? "signature" : "signatures"}
           </p>
         ) : null}
