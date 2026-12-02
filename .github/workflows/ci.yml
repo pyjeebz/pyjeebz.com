@@ -1,0 +1,42 @@
+# Type-checks and builds the site on every pull request and on main, so a
+# broken build shows up on the PR instead of in a failed Vercel deploy.
+# Vercel still does the deploying.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Check and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: pyjeebzdot
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: pyjeebzdot/package-lock.json
+
+      - run: npm ci
+
+      - name: Type check
+        run: npm run check
+
+      # Also regenerates the writings' OG cards, as the Vercel build does.
+      - name: Build
+        run: npm run build
