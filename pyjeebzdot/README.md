@@ -28,6 +28,6 @@ npm run dev
 ## Writing
 
 Writings live in `src/content/writings/` as MDX. A build only includes those
-with `status: published`; the dev server shows drafts too. Each one is a
-station on the writings radio, its frequency picked from its slug
-(`src/lib/stations.ts`).
+with `status: published`; the dev server shows drafts too. Each one has its
+own FM frequency, picked from its slug (`src/lib/stations.ts`) and shown on
+the dial under its title.

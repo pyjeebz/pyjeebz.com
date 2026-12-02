@@ -1,7 +1,7 @@
 import type { CollectionEntry } from "astro:content";
 
-// The writings as stations on an FM dial (components/Tuner.astro). Stations
-// sit on the odd tenths from 87.9 to 107.9, as they do in North America.
+// The writings as stations on an FM dial, shown under each writing's title
+// (components/Frequency.astro). Stations sit on the odd tenths from 87.9 to 107.9, as they do in North America.
 export const BAND = { low: 87.9, high: 107.9 };
 const CHANNELS = 100; // 87.9, 88.1, … 107.9
 // Closer than this and two stations would bleed into each other.

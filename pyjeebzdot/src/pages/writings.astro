@@ -1,11 +1,17 @@
 ---
 import Layout from "../layouts/Layout.astro";
 import { BackButton } from "../components/BackButton";
-import Tuner from "../components/Tuner.astro";
-import { tune } from "../lib/stations";
+import TuningIn from "../components/TuningIn.astro";
 import { getWritings } from "../lib/writings";
 
-const stations = tune(await getWritings());
+// Newest first.
+const writings = (await getWritings())
+  .sort(
+    (a, b) =>
+      (b.data.publishedAt?.getTime() ?? 0) -
+      (a.data.publishedAt?.getTime() ?? 0),
+  )
+  .map((entry) => ({ slug: entry.id, title: entry.data.title }));
 ---
 
 <Layout
@@ -29,10 +35,10 @@ const stations = tune(await getWritings());
   </header>
 
   {
-    stations.length === 0 ? (
+    writings.length === 0 ? (
       <p class="text-zinc-600">Coming soon.</p>
     ) : (
-      <Tuner stations={stations} />
+      <TuningIn writings={writings} />
     )
   }
 </Layout>
