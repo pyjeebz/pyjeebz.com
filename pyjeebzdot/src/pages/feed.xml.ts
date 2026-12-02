@@ -1,10 +1,10 @@
 import rss from "@astrojs/rss";
 import type { APIContext } from "astro";
-import { getCollection } from "astro:content";
+import { getWritings } from "../lib/writings";
 import { siteConfig } from "../lib/config";
 
 export async function GET(context: APIContext) {
-  const writings = await getCollection("writings");
+  const writings = await getWritings();
 
   return rss({
     xmlns: {

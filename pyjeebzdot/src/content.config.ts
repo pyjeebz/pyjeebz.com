@@ -35,7 +35,6 @@ const writingCollection = defineCollection({
       name: z.string(),
       twitter: z.string().optional(),
     }),
-    showTableOfContents: z.boolean().optional().default(false),
   }),
 });
 

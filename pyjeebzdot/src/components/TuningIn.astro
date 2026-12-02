@@ -1,0 +1,159 @@
+---
+// The writings as a list of titles, each tuned in like a station before it
+// comes up: it starts under static, flickers and drifts as the signal finds
+// it, then settles clear with a tick. With sound on, the static hisses
+// (lib/sound.ts). Titles come in one after another, newest first, each
+// starting before the last has settled, the way a radio scans.
+//
+// Without JS, or with reduced motion, the titles are simply there.
+
+interface Props {
+  writings: { slug: string; title: string }[]; // newest first
+}
+
+const { writings } = Astro.props;
+---
+
+<ol class="flex flex-col gap-5" data-tuning-list>
+  {
+    writings.map((w) => (
+      <li class="relative w-fit" data-tuning-item>
+        <a
+          href={`/writings/${w.slug}`}
+          class="title block font-serif text-[1.75rem] leading-tight tracking-tight text-balance text-black"
+          data-cuelume-toggle="page"
+          data-title
+        >
+          {w.title}
+        </a>
+        <span class="fuzz" aria-hidden="true" data-fuzz />
+      </li>
+    ))
+  }
+</ol>
+
+<script is:inline>
+  // Set before the page paints, so a title never shows before it's tuned in.
+  (() => {
+    try {
+      if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      document.currentScript.previousElementSibling.setAttribute(
+        "data-tuning",
+        "",
+      );
+    } catch {}
+  })();
+</script>
+
+<style>
+  .title {
+    transition: color 150ms ease;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .title:hover {
+      color: var(--color-zinc-500);
+    }
+  }
+
+  /* Static over a title: the site's film grain, thick and crawling. */
+  .fuzz {
+    position: absolute;
+    inset: -0.35rem -0.5rem;
+    pointer-events: none;
+    opacity: 0;
+    /* feathered at the edges, so it reads as static rather than a box */
+    mask-image:
+      linear-gradient(
+        to right,
+        transparent,
+        #000 1rem,
+        #000 calc(100% - 1rem),
+        transparent
+      ),
+      linear-gradient(to bottom, transparent, #000 25%, #000 75%, transparent);
+    mask-composite: intersect;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 2.4 -.6'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+
+  /* Until its turn comes, a title is all static. */
+  [data-tuning] [data-tuning-item]:not([data-tuned]) .title {
+    opacity: 0;
+  }
+
+  [data-tuning] [data-tuning-item]:not([data-tuned]) .fuzz {
+    opacity: 0.5;
+    animation: crawl 0.24s steps(1) infinite;
+  }
+
+  @keyframes crawl {
+    0% {
+      background-position: 0 0;
+    }
+    25% {
+      background-position: -37px 51px;
+    }
+    50% {
+      background-position: 63px -22px;
+    }
+    75% {
+      background-position: -18px -70px;
+    }
+  }
+</style>
+
+<script>
+  import { sound } from "../lib/sound";
+
+  const list = document.querySelector<HTMLElement>("[data-tuning-list]");
+  if (list?.hasAttribute("data-tuning")) {
+    // A beat of bare static before the first title, then each one takes
+    // TUNE to come in, the next starting halfway through, and sooner when
+    // there are many so the whole list is in within a few seconds.
+    const WARM = 500;
+    const TUNE = 1600;
+    const items = [...list.querySelectorAll<HTMLElement>("[data-tuning-item]")];
+
+    const tuneIn = (item: HTMLElement) =>
+      new Promise<void>((resolve) => {
+        const title = item.querySelector<HTMLElement>("[data-title]")!;
+        const fuzz = item.querySelector<HTMLElement>("[data-fuzz]")!;
+        const start = performance.now();
+        const frame = (now: number) => {
+          const t = Math.min(1, (now - start) / TUNE);
+          // The signal strengthens slowly, then all at once (smoothstep),
+          // wavering while it's weak: brighter and dimmer, a little off to
+          // either side.
+          const signal = t * t * (3 - 2 * t);
+          const waver = (Math.random() - 0.5) * (1 - signal);
+          const heard = Math.min(1, Math.max(0, signal + waver * 0.8));
+          title.style.opacity = String(heard ** 1.5);
+          title.style.transform = `translateX(${(waver * 8).toFixed(2)}px)`;
+          fuzz.style.opacity = String(0.5 * (1 - signal));
+          sound.staticLevel((1 - signal) * 0.8);
+          if (t < 1) {
+            requestAnimationFrame(frame);
+            return;
+          }
+          item.setAttribute("data-tuned", "");
+          title.style.opacity = "";
+          title.style.transform = "";
+          fuzz.style.opacity = "";
+          sound.staticLevel(0);
+          sound.lock();
+          resolve();
+        };
+        requestAnimationFrame(frame);
+      });
+
+    const stagger = Math.min(TUNE / 2, 2400 / items.length);
+    Promise.all(
+      items.map(
+        (item, i) =>
+          new Promise<void>((done) =>
+            setTimeout(() => tuneIn(item).then(done), WARM + i * stagger),
+          ),
+      ),
+    ).then(() => list.removeAttribute("data-tuning"));
+  }
+</script>

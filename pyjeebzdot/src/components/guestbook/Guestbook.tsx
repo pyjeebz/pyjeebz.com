@@ -174,11 +174,11 @@ export function Guestbook() {
         </h2>
 
         {wall === "loading" ? (
-          <p className="text-sm text-zinc-400">Gathering signatures…</p>
+          <p className="text-sm text-zinc-500">Gathering signatures…</p>
         ) : wall === "offline" && signatures.length === 0 ? (
-          <p className="text-sm text-zinc-400">{MESSAGES.offline}</p>
+          <p className="text-sm text-zinc-500">{MESSAGES.offline}</p>
         ) : signatures.length === 0 ? (
-          <p className="text-sm text-zinc-400">
+          <p className="text-sm text-zinc-500">
             No one yet. You could be the first.
           </p>
         ) : (
@@ -217,7 +217,7 @@ export function Guestbook() {
                     <time
                       dateTime={s.createdAt}
                       title={formatTime(s.createdAt)}
-                      className="block text-xs whitespace-nowrap text-zinc-400 tabular-nums"
+                      className="block text-xs whitespace-nowrap text-zinc-500 tabular-nums"
                     >
                       {formatDate(s.createdAt)}
                     </time>
@@ -453,7 +453,7 @@ function SigningPad(props: SigningPadProps) {
           ))}
         </svg>
         {strokes.length === 0 ? (
-          <p className="pointer-events-none absolute top-4 left-4 text-sm text-zinc-400">
+          <p className="pointer-events-none absolute top-4 left-4 text-sm text-zinc-500">
             Sign here
           </p>
         ) : null}

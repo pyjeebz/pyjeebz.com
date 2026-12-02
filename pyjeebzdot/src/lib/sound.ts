@@ -199,6 +199,40 @@ class SoundEngine {
     }
   }
 
+  // Radio static while the writings tuner sits between stations: looped
+  // noise through a band-pass, its level following how far off a station the
+  // needle is (0 is silent). Built on first use and left running at zero.
+  private hiss: GainNode | null = null;
+
+  staticLevel(level: number) {
+    if (this.isMuted()) level = 0;
+    if (level > 0 && !this.hiss) {
+      const ctx = this.audio();
+      if (!ctx) return;
+      const noise = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
+      const data = noise.getChannelData(0);
+      for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+      const source = ctx.createBufferSource();
+      source.buffer = noise;
+      source.loop = true;
+      const band = ctx.createBiquadFilter();
+      band.type = "bandpass";
+      band.frequency.value = 2200;
+      band.Q.value = 0.6;
+      this.hiss = ctx.createGain();
+      this.hiss.gain.value = 0;
+      source.connect(band).connect(this.hiss).connect(ctx.destination);
+      source.start();
+    }
+    if (!this.hiss || !this.ctx) return;
+    this.hiss.gain.setTargetAtTime(level * 0.045, this.ctx.currentTime, 0.04);
+  }
+
+  // The tuner locking onto a station.
+  lock() {
+    this.cue("tick");
+  }
+
   private audio(): AudioContext | null {
     if (typeof window === "undefined" || !window.AudioContext) return null;
     try {

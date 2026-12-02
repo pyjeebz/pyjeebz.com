@@ -1,0 +1,53 @@
+---
+// A short silent loop where a GIF would go, at a fraction of the bytes. It
+// loads and plays only while it's on screen; under reduced motion it stays on
+// its poster, the loop's last frame.
+
+interface Props {
+  webm: string;
+  mp4: string;
+  poster: string;
+  width: number;
+  height: number;
+  label: string;
+}
+
+const { webm, mp4, poster, width, height, label } = Astro.props;
+---
+
+<video
+  class="h-auto w-full rounded-xl"
+  muted
+  loop
+  playsinline
+  preload="none"
+  poster={poster}
+  width={width}
+  height={height}
+  aria-label={label}
+  data-loop-video
+>
+  <source src={webm} type="video/webm" />
+  <source src={mp4} type="video/mp4" />
+</video>
+
+<script>
+  const videos =
+    document.querySelectorAll<HTMLVideoElement>("[data-loop-video]");
+  if (
+    videos.length &&
+    !matchMedia("(prefers-reduced-motion: reduce)").matches
+  ) {
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          const video = entry.target as HTMLVideoElement;
+          if (entry.isIntersecting) video.play().catch(() => {});
+          else video.pause();
+        }
+      },
+      { threshold: 0.25 },
+    );
+    videos.forEach((video) => observer.observe(video));
+  }
+</script>

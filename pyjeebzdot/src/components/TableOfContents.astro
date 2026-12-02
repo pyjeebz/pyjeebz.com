@@ -1,0 +1,135 @@
+---
+// A writing's rail on wide screens: back to the writings, then its sections
+// with the one being read marked. The writing's title fades in above them
+// once its own heading has scrolled away. Plain HTML and a few lines of
+// script, so a writing ships no framework.
+
+import { BackButton } from "./BackButton";
+
+interface Props {
+  headings: { slug: string; text: string }[];
+  title: string;
+}
+
+const { headings, title } = Astro.props;
+---
+
+<aside
+  class="z-99 overflow-y-auto text-sm lg:fixed lg:top-16 lg:left-8 lg:max-h-[calc(100vh-5rem)] lg:w-48"
+  data-toc
+>
+  <BackButton href="/writings" label="Writings" />
+
+  {
+    headings.length >= 2 && (
+      <nav class="toc mt-6 hidden lg:block" aria-label="On this page">
+        <p class="toc-title text-balance text-black">{title}</p>
+        <ul class="mt-2.5 flex flex-col gap-1.5">
+          {headings.map((heading, i) => (
+            <li>
+              <a
+                href={`#${heading.slug}`}
+                class="block leading-snug text-zinc-500 transition-colors hover:text-black aria-[current=true]:text-black"
+                aria-current={i === 0 ? "true" : undefined}
+                data-toc-link={heading.slug}
+                data-cuelume-toggle="page"
+              >
+                {heading.text}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </nav>
+    )
+  }
+</aside>
+
+<style>
+  .toc {
+    animation: toc-in 0.4s ease-out 0.1s both;
+  }
+
+  @keyframes toc-in {
+    from {
+      opacity: 0;
+    }
+  }
+
+  .toc-title {
+    opacity: 0;
+    transition: opacity 0.25s ease-out;
+  }
+
+  [data-toc][data-passed] .toc-title {
+    opacity: 1;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .toc {
+      animation: none;
+    }
+  }
+</style>
+
+<script>
+  const toc = document.querySelector<HTMLElement>("[data-toc]");
+  const links = [
+    ...document.querySelectorAll<HTMLAnchorElement>("[data-toc-link]"),
+  ];
+
+  if (toc && links.length) {
+    const setActive = (slug: string) => {
+      for (const link of links) {
+        if (link.dataset.tocLink === slug)
+          link.setAttribute("aria-current", "true");
+        else link.removeAttribute("aria-current");
+      }
+    };
+
+    // The active section is the first heading in the top 30% of the screen.
+    const visible = new Set<string>();
+    const sections = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) visible.add(entry.target.id);
+          else visible.delete(entry.target.id);
+        }
+        const current = links.find((l) => visible.has(l.dataset.tocLink!));
+        if (current) setActive(current.dataset.tocLink!);
+      },
+      { rootMargin: "0px 0px -70% 0px", threshold: 0 },
+    );
+    for (const link of links) {
+      const heading = document.getElementById(link.dataset.tocLink!);
+      if (heading) sections.observe(heading);
+    }
+
+    const title = document.getElementById("article-title");
+    if (title) {
+      new IntersectionObserver(
+        ([entry]) =>
+          toc.toggleAttribute(
+            "data-passed",
+            !entry.isIntersecting && entry.boundingClientRect.top < 0,
+          ),
+        { threshold: 0 },
+      ).observe(title);
+    }
+
+    const smooth = !matchMedia("(prefers-reduced-motion: reduce)").matches;
+    for (const link of links) {
+      link.addEventListener("click", (event) => {
+        const slug = link.dataset.tocLink!;
+        const target = document.getElementById(slug);
+        if (!target) return;
+        event.preventDefault();
+        target.scrollIntoView({
+          behavior: smooth ? "smooth" : "auto",
+          block: "start",
+        });
+        history.replaceState(null, "", `#${slug}`);
+        setActive(slug);
+      });
+    }
+  }
+</script>
