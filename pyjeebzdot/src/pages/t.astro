@@ -1,0 +1,22 @@
+---
+import Layout from "../layouts/Layout.astro";
+import { TapRadio } from "../components/tap/TapRadio";
+import { checkTap } from "../lib/tap";
+
+// Where my NFC card leads (lib/tap.ts). Rendered on demand and never cached:
+// every tap is a different answer.
+export const prerender = false;
+
+const tap = await checkTap(Astro.url, Astro.cookies);
+Astro.response.headers.set("cache-control", "no-store");
+---
+
+<Layout
+  title="Tuned in | Mujeeb"
+  description="You tapped Mujeeb’s card."
+  noIndex={true}
+  fullscreen
+>
+  <h1 class="sr-only">Mujeeb’s card</h1>
+  <TapRadio client:load tap={tap} />
+</Layout>

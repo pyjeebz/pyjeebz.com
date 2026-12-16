@@ -8,6 +8,18 @@ import SoundToggle from "../components/SoundToggle.astro";
   <header class="mb-5">
     <h1 class="mb-0.5">Hey, I’m Mujeeb.</h1>
     <p class="text-zinc-500">You can call me “Jeebz”</p>
+    <p data-tuned hidden class="mt-2 font-mono text-xs text-accent"></p>
+    <script is:inline>
+      // Came in from my NFC card (pages/t.astro): say so, for the visit.
+      try {
+        const tap = sessionStorage.getItem("pyjeebz:tuned");
+        const line = document.querySelector("[data-tuned]");
+        if (tap && line) {
+          line.textContent = `● tuned in by card · tap ${tap}`;
+          line.hidden = false;
+        }
+      } catch {}
+    </script>
   </header>
 
   <div class="mb-8 space-y-3">

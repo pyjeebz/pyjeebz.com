@@ -53,6 +53,13 @@ export default defineConfig({
         access: "secret",
         optional: true,
       }),
+      // The NFC card's UIDs, comma-separated (lib/tap.ts). Unset, any card's
+      // tap counts.
+      NFC_CARDS: envField.string({
+        context: "server",
+        access: "secret",
+        optional: true,
+      }),
     },
   },
 

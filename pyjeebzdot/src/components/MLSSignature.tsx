@@ -11,13 +11,26 @@ import { SIG_D, SIG_VB } from "../lib/signature";
 //
 // `crossedOut` (404 page): after the signature finishes, a hand scribble
 // strikes it out — the "this isn't the page you signed up for" moment.
+//
+// `ink` and `size` (the NFC tap page, pages/t.astro): the colour it dries to
+// and its width, for drawing it in white on the radio's dark screen.
 
 // Hand-scribbled strike-through, looped left-to-right across the signature's
 // viewBox (464–690 × 234–420).
 const SCRIBBLE_D =
   "M 468 340 C 498 236 546 232 524 330 C 502 428 566 418 584 316 C 602 220 654 226 634 326 C 618 402 676 388 688 296";
 
-export function MLSSignature({ crossedOut = false }: { crossedOut?: boolean }) {
+type MLSSignatureProps = {
+  crossedOut?: boolean;
+  ink?: string;
+  size?: number;
+};
+
+export function MLSSignature({
+  crossedOut = false,
+  ink = "var(--color-black)",
+  size = 64,
+}: MLSSignatureProps) {
   const reduce = useReducedMotion();
   // Remount the motion path to replay the draw-on; `drawing` guards against
   // re-triggering mid-signature.
@@ -52,7 +65,7 @@ export function MLSSignature({ crossedOut = false }: { crossedOut?: boolean }) {
       viewBox={SIG_VB}
       xmlns="http://www.w3.org/2000/svg"
       style={{
-        width: "64px",
+        width: `${size}px`,
         height: "auto",
         overflow: "visible",
         display: "block",
@@ -92,8 +105,8 @@ export function MLSSignature({ crossedOut = false }: { crossedOut?: boolean }) {
       {/* …and it dries to black as the ink fills in over it. */}
       <motion.path
         d={SIG_D}
-        fill="var(--color-black)"
-        stroke="var(--color-black)"
+        fill={ink}
+        stroke={ink}
         strokeWidth={2}
         strokeLinecap="round"
         strokeLinejoin="round"

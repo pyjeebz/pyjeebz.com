@@ -221,6 +221,11 @@ export function Guestbook() {
                     >
                       {formatDate(s.createdAt)}
                     </time>
+                    {s.met ? (
+                      <span className="block text-xs text-zinc-500">
+                        Met in person
+                      </span>
+                    ) : null}
                   </p>
                   <SignatureInk
                     strokes={s.strokes}
