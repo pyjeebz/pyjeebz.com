@@ -185,8 +185,8 @@
 }
 
 /* The radio static behind every page (layouts/Layout.astro, lib/static.ts):
-   a half-resolution canvas scaled up crisp, low enough that the page reads
-   over it. Below everything, so full-screen pages with their own ground (the
+   a half-resolution canvas scaled up crisp, kept faint so it's a texture you
+   notice rather than noise you read through. Below everything, so full-screen pages with their own ground (the
    NFC tap page, the signature wall) cover it. */
 @layer base {
   .radio-static {
@@ -196,7 +196,7 @@
     width: 100%;
     height: 100%;
     pointer-events: none;
-    opacity: 0.13;
+    opacity: 0.045;
     image-rendering: pixelated;
   }
 }
