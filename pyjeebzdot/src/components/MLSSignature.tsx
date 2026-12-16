@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from "react";
 import { motion, useReducedMotion } from "motion/react";
-import { sound } from "../lib/sound";
 import { SIG_D, SIG_VB } from "../lib/signature";
 
 // The "mls" signature (Mujeeb Lawal-Saka) as one continuous stroke, drawn on
@@ -40,19 +39,9 @@ export function MLSSignature({
   useEffect(() => {
     if (reduce) return;
     drawing.current = true;
-    // A single arrival swell (~0.6s body, ~1s with shimmer tail) spans the
-    // whole trace — the draw is timed to finish inside it, ink filling right
-    // behind the shimmer.
-    sound.signature();
-    const timers: number[] = [
-      window.setTimeout(() => (drawing.current = false), 1400),
-    ];
-    if (crossedOut) {
-      // Fire with the scribble, which starts once the ink has settled.
-      timers.push(window.setTimeout(() => sound.signatureCross(), 1200));
-    }
-    return () => timers.forEach((t) => window.clearTimeout(t));
-  }, [runId, reduce, crossedOut]);
+    const timer = window.setTimeout(() => (drawing.current = false), 1400);
+    return () => window.clearTimeout(timer);
+  }, [runId, reduce]);
 
   const replay = () => {
     if (reduce || drawing.current) return;

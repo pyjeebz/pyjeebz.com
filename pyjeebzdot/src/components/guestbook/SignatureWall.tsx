@@ -7,7 +7,6 @@ import {
   type PointerEvent,
   type ReactNode,
 } from "react";
-import { sound } from "../../lib/sound";
 import type { Signature } from "../../lib/guestbook";
 import { BackButton } from "../BackButton";
 import { SignatureInk } from "./SignatureInk";
@@ -353,7 +352,6 @@ export function SignatureWall() {
   const open = (signature: Signature) => {
     if (dragged.current) return;
     setSelected(signature);
-    sound.open();
   };
 
   // ?s=<id> opens that signature once it's on the wall (the NFC tap page
@@ -430,7 +428,6 @@ export function SignatureWall() {
         </div>
         <a
           href="/guestbook"
-          onClick={() => sound.nav()}
           className="pointer-events-auto rounded-full bg-black px-3.5 py-1 text-sm text-white transition-opacity hover:opacity-80"
         >
           Sign the guestbook
@@ -464,10 +461,7 @@ export function SignatureWall() {
 
       <dialog
         ref={dialogRef}
-        onClose={() => {
-          setSelected(null);
-          sound.close();
-        }}
+        onClose={() => setSelected(null)}
         onClick={(event) => {
           // A click on the backdrop lands on the dialog itself.
           if (event.target === event.currentTarget) dialogRef.current?.close();

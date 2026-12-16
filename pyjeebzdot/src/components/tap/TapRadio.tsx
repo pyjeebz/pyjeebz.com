@@ -9,7 +9,6 @@ import {
 import { AnimatePresence, motion } from "motion/react";
 import { MLSSignature } from "../MLSSignature";
 import { Static } from "./Static";
-import { sound } from "../../lib/sound";
 import {
   inkPath,
   inkViewBox,
@@ -129,16 +128,10 @@ export function TapRadio({ tap }: { tap: Tap }) {
       : phase === "read"
         ? 0.3
         : phase === "sign"
-          ? 0.4
+          ? 0.1
           : locked || phase === "sent"
             ? 0.14
             : 0.34;
-
-  // The /writings hiss follows the static, if sound is on.
-  useEffect(() => {
-    sound.staticLevel(level);
-  }, [level]);
-  useEffect(() => () => sound.staticLevel(0), []);
 
   const skip = () => {
     if (phase === "search" || phase === "read") setPhase("lock");
@@ -151,7 +144,6 @@ export function TapRadio({ tap }: { tap: Tap }) {
         sessionStorage.setItem(TUNED_KEY, String(tap.counter));
       } catch {}
     }
-    sound.staticLevel(0);
     if (still.current) location.assign("/");
     else setLeaving(true);
   };
@@ -357,12 +349,6 @@ function Rolling({ value }: { value: string }) {
 // The tuning dial: ticks across, and a needle that springs to centre on a
 // lock — or drifts and settles off it for a link that's been heard before.
 function Dial({ locked }: { locked: boolean }) {
-  useEffect(() => {
-    if (!locked) return;
-    const t = window.setTimeout(() => sound.lock(), 380);
-    return () => window.clearTimeout(t);
-  }, [locked]);
-
   const ticks = Array.from({ length: 21 }, (_, i) => i * 10);
   return (
     <svg viewBox="-4 0 208 34" className="block h-9 w-full" aria-hidden="true">
@@ -549,7 +535,6 @@ function SignOnStatic(props: {
     setPenDown(true);
     setError(null);
     setStrokes((all) => [...all, [toPad(event)]]);
-    sound.penDown();
   };
 
   const move = (event: PointerEvent<SVGSVGElement>) => {
@@ -591,7 +576,6 @@ function SignOnStatic(props: {
         setSending(false);
         return;
       }
-      sound.signature();
       onSigned(body.signature);
     } catch {
       setError(ERRORS.offline);
@@ -647,7 +631,7 @@ function SignOnStatic(props: {
             x="40"
             y="320"
             fontSize="40"
-            fill="#52525b"
+            fill="#d4d4d8"
             className="font-serif"
           >
             ×
@@ -657,8 +641,8 @@ function SignOnStatic(props: {
             x2="960"
             y1="320"
             y2="320"
-            stroke="#3f3f46"
-            strokeWidth="2"
+            stroke="#a1a1aa"
+            strokeWidth="3"
           />
           {/* The halo wipes the static first, then the ink goes on top. */}
           <g filter="url(#tap-clear)">

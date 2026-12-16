@@ -2,8 +2,6 @@
 import "../styles/global.css";
 import { siteConfig } from "../lib/config";
 import TopBlur from "../components/TopBlur.astro";
-import Footer from "../components/Footer.astro";
-import SpectrumHead from "../components/SpectrumHead.astro";
 
 interface Props {
   title?: string;
@@ -38,9 +36,6 @@ const currentPageAbsoluteUrl = new URL(
   Astro.url.pathname,
   siteConfig.url,
 ).href.replace(/\/$/, "");
-// The spectrum footer (and its picker) lives on the home page alone; the
-// palette it picks themes every page (components/SpectrumHead.astro).
-const spectrum = isHomePage && !fullscreen;
 const canonicalUrl = canonical || currentPageAbsoluteUrl;
 const ogImage = ogImageUrl || `${siteConfig.url}/images/og-image.png`;
 ---
@@ -132,8 +127,7 @@ const ogImage = ogImageUrl || `${siteConfig.url}/images/og-image.png`;
       href="/manifest/apple-touch-icon.png"
     />
     <link rel="manifest" href="/manifest/manifest.json" />
-    <meta name="theme-color" content="#ffffff" />
-    <SpectrumHead />
+    <meta name="theme-color" content="#0b0b0c" />
 
     <script
       type="application/ld+json"
@@ -186,16 +180,7 @@ const ogImage = ogImageUrl || `${siteConfig.url}/images/og-image.png`;
       )
     }
   </head>
-  <!--
-    The home page is one screen: the text, then the spectrum filling whatever
-    height is left under it, so the colours are there without scrolling.
-  -->
-  <body
-    class:list={[
-      "font-sans antialiased",
-      spectrum && "flex min-h-svh flex-col",
-    ]}
-  >
+  <body class="font-sans antialiased">
     {
       fullscreen ? (
         <main id="main">
@@ -212,46 +197,27 @@ const ogImage = ogImageUrl || `${siteConfig.url}/images/og-image.png`;
 
           <TopBlur />
 
-          <main
-            id="main"
-            class:list={[
-              "relative z-20 mx-auto max-w-xl px-4",
-              spectrum ? "mb-6 w-full" : "mb-24",
-            ]}
-          >
+          <main id="main" class="relative z-20 mx-auto mb-24 max-w-xl px-4">
             <slot />
           </main>
-
-          {spectrum && <Footer />}
         </>
       )
     }
 
-    <!-- Film grain over everything, so the gradients read as printed. -->
-    <div class="grain [view-transition-name:grain]" aria-hidden="true"></div>
+    <!--
+      Radio static behind every page, live, like a set tuned between stations.
+      It stays put from page to page (styles/global.css).
+    -->
+    <canvas
+      data-static
+      aria-hidden="true"
+      class="radio-static [view-transition-name:static]"></canvas>
 
     <script>
-      // cuelume's delegated listeners cover [data-cuelume-*] elements anywhere
-      // on the page, including ones added later by islands.
-      import { bind } from "cuelume";
-      import { sound } from "../lib/sound";
+      import { runStatic } from "../lib/static";
 
-      bind();
-
-      window.addEventListener("keydown", (event) => {
-        if (event.key !== "m" && event.key !== "M") return;
-        if (event.metaKey || event.ctrlKey || event.altKey) return;
-        const el = event.target;
-        if (
-          el instanceof HTMLElement &&
-          (el.isContentEditable ||
-            ["INPUT", "TEXTAREA", "SELECT"].includes(el.tagName))
-        ) {
-          return;
-        }
-        event.preventDefault();
-        sound.toggle();
-      });
+      const canvas = document.querySelector<HTMLCanvasElement>("[data-static]");
+      if (canvas) runStatic(canvas, 12);
     </script>
   </body>
 </html>
