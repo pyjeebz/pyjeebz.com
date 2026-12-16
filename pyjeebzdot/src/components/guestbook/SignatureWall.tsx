@@ -356,6 +356,21 @@ export function SignatureWall() {
     sound.open();
   };
 
+  // ?s=<id> opens that signature once it's on the wall (the NFC tap page
+  // links a new signer straight to theirs).
+  const linked = useRef<number | null>(null);
+  useEffect(() => {
+    const id = Number(new URL(location.href).searchParams.get("s"));
+    if (Number.isSafeInteger(id) && id > 0) linked.current = id;
+  }, []);
+  useEffect(() => {
+    if (linked.current === null) return;
+    const signature = signatures.find((s) => s.id === linked.current);
+    if (!signature) return;
+    linked.current = null;
+    setSelected(signature);
+  }, [signatures]);
+
   const count = signatures.length;
 
   return (
@@ -482,6 +497,7 @@ export function SignatureWall() {
             <div className="mt-4 flex items-center justify-between gap-4">
               <p className="flex min-w-0 flex-wrap gap-x-3 text-sm text-zinc-500">
                 <span>Signed {formatDate(selected.createdAt)}</span>
+                {selected.met ? <span>Met in person</span> : null}
                 {selected.login ? (
                   <a
                     href={`https://github.com/${selected.login}`}

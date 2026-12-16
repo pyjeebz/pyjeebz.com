@@ -32,3 +32,24 @@ create index if not exists signatures_wall_idx
 
 create index if not exists signatures_ip_idx
   on signatures (ip_hash, created_at desc);
+
+-- NFC card taps (lib/tap.ts). The card's chip writes its serial number and
+-- its own tap counter into the link on every read; one row per count seen,
+-- so a count that's already here is a link that was copied or forwarded.
+create table if not exists taps (
+  uid text not null check (uid ~ '^[0-9A-F]{14}$'),
+  counter integer not null check (counter between 0 and 16777215),
+  tapped_at timestamptz not null default now(),
+  primary key (uid, counter)
+);
+
+-- Signed by someone who tapped the card in the week before: met in person.
+alter table signatures add column if not exists met_at timestamptz;
+
+-- Signed straight from a card tap (pages/t.astro), with no GitHub account:
+-- the tap is the pass, so each tap of the card can sign once.
+alter table signatures add column if not exists tap_uid text;
+alter table signatures add column if not exists tap_counter integer;
+
+create unique index if not exists signatures_tap_idx
+  on signatures (tap_uid, tap_counter) where tap_uid is not null;

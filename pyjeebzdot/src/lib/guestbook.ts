@@ -18,6 +18,8 @@ export type Signature = {
   message: string;
   strokes: Stroke[];
   createdAt: string;
+  // Signed within a week of tapping my NFC card (lib/tap.ts).
+  met: boolean;
 };
 
 export const LIMITS = {
