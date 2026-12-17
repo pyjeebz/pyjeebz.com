@@ -9,15 +9,12 @@
 ---
 
 <script>
-  import { sound } from "../lib/sound";
-
   for (const button of document.querySelectorAll<HTMLElement>("[data-more]")) {
     button.addEventListener("click", () => {
       const aside = button.nextElementSibling as HTMLElement | null;
       if (!aside) return;
       aside.hidden = false;
       button.remove();
-      sound.reveal();
     });
   }
 </script>

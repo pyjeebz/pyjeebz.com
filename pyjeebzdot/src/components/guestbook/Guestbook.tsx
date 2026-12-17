@@ -7,7 +7,6 @@ import {
   type SetStateAction,
 } from "react";
 import { motion, useReducedMotion } from "motion/react";
-import { sound } from "../../lib/sound";
 import {
   inkPath,
   LIMITS,
@@ -113,10 +112,7 @@ export function Guestbook() {
       <div className="flex flex-wrap gap-2 text-sm">
         <motion.button
           type="button"
-          onClick={() => {
-            setOpen((o) => !o);
-            sound.nav();
-          }}
+          onClick={() => setOpen((o) => !o)}
           aria-expanded={open}
           aria-controls="signing-pad"
           whileTap={reduce ? undefined : { scale: 0.96 }}
@@ -131,7 +127,6 @@ export function Guestbook() {
         </motion.button>
         <a
           href="/guestbook/wall"
-          onClick={() => sound.nav()}
           className="inline-flex items-center gap-2 rounded-full border border-zinc-200 bg-white px-4 py-2 text-zinc-700 transition-colors hover:border-zinc-400 hover:text-black"
         >
           <WallIcon />
@@ -328,7 +323,6 @@ function SigningPad(props: SigningPadProps) {
     } catch {
       // The draft is a nicety; sign in anyway.
     }
-    sound.nav();
     location.href = "/api/auth/github";
   };
 
@@ -355,7 +349,6 @@ function SigningPad(props: SigningPadProps) {
     setPenDown(true);
     if (status.kind !== "sending") setStatus({ kind: "idle" });
     setStrokes((all) => [...all, [toPad(event)]]);
-    sound.penDown();
   };
 
   const move = (event: PointerEvent<SVGSVGElement>) => {
@@ -405,7 +398,6 @@ function SigningPad(props: SigningPadProps) {
       setStrokes([]);
       setMessage("");
       setStatus({ kind: "signed" });
-      sound.signature();
     } catch {
       setStatus({ kind: "error", message: MESSAGES.offline });
     }

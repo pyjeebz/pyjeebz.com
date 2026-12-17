@@ -59,9 +59,9 @@
 }
 
 @theme {
-  /* The footer palette's accent (lib/spectrum.ts — ACCENTS), set on the root
-     by the footer and by the early script in layouts/Layout.astro. */
-  --color-accent: #0358f7;
+  /* The one colour on the site: the tuning needle's blue (the NFC tap page's
+     dial, components/tap/TapRadio.tsx), for wet ink and the odd signal. */
+  --color-accent: #3b82f6;
   --color-selection: color-mix(in srgb, var(--color-accent) 22%, transparent);
   --font-sans:
     "Geist", "Geist Fallback", ui-sans-serif, system-ui, -apple-system,
@@ -79,12 +79,6 @@
     scrollbar-gutter: stable;
     /* Anchor jumps land clear of the sticky blur at the top. */
     scroll-padding-top: 5rem;
-  }
-
-  /* The home page fits the screen and its spectrum runs edge to edge, so an
-     empty reserved gutter would show as a blank strip down its right side. */
-  html:has([data-footer]) {
-    scrollbar-gutter: auto;
   }
 
   body {
@@ -114,25 +108,19 @@
   }
 }
 
-/* The spectrum footer's dark palettes turn the whole page dark, the way
-   spectrum.aryank.space does — by remapping the colour tokens every utility
-   reads from: black and white swap, and the zinc scale mirrors around its
-   middle (shifted so surfaces sit just above the page and secondary text
-   stays readable). Set by components/Footer.astro, and early in
-   layouts/Layout.astro so a remembered dark palette doesn't flash white. */
+/* The site is a radio at night: a near-black page with static behind it.
+   Every utility reads its colour from these tokens, so black and white swap
+   and the zinc scale mirrors around its middle (shifted so surfaces sit just
+   above the page and secondary text stays readable). */
 @layer base {
   :root {
-    --color-page: #fff;
-  }
-
-  :root[data-spectrum="dark"] {
     color-scheme: dark;
-    --color-page: #1a1a1a;
+    --color-page: #0b0b0c;
     --color-black: #fff;
-    --color-white: #232326;
-    --color-zinc-50: oklch(24% 0.006 286);
-    --color-zinc-100: oklch(27.4% 0.006 286.033);
-    --color-zinc-200: oklch(32% 0.008 286);
+    --color-white: #18181b;
+    --color-zinc-50: oklch(21% 0.006 286);
+    --color-zinc-100: oklch(25% 0.006 286.033);
+    --color-zinc-200: oklch(31% 0.008 286);
     --color-zinc-300: oklch(40% 0.013 285.805);
     --color-zinc-400: oklch(55.2% 0.016 285.938);
     --color-zinc-500: oklch(70.5% 0.015 286.067);
@@ -146,22 +134,6 @@
   body {
     background-color: var(--color-page);
   }
-
-  /* Only while a palette switch is under way, so it doesn't fight any
-     element's own transitions the rest of the time. Matches the footer's
-     colour crossfade. */
-  :root[data-spectrum-switching],
-  :root[data-spectrum-switching] *,
-  :root[data-spectrum-switching] *::before,
-  :root[data-spectrum-switching] *::after {
-    transition:
-      color 0.45s,
-      background-color 0.45s,
-      border-color 0.45s,
-      text-decoration-color 0.45s,
-      fill 0.45s,
-      stroke 0.45s;
-  }
 }
 
 /* Page to page, the browser transitions instead of cutting (browsers without
@@ -172,9 +144,8 @@
    - a page's title carries over from the word that linked to it on the home
      page (title-writings, title-projects, title-guestbook), flying from the
      sentence to the heading and back;
-   - the film grain stays put: it's the same on every page, so the new page's
-     is shown at once rather than crossfading (which would double it) or
-     sliding between the two pages' nudges. */
+   - the static stays put: it's the same on every page, so the new page's is
+     shown at once rather than crossfading (which would double it). */
 @media (prefers-reduced-motion: no-preference) {
   @view-transition {
     navigation: auto;
@@ -192,11 +163,11 @@
     animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
   }
 
-  ::view-transition-group(grain),
-  ::view-transition-new(grain) {
+  ::view-transition-group(static),
+  ::view-transition-new(static) {
     animation: none;
   }
-  ::view-transition-old(grain) {
+  ::view-transition-old(static) {
     display: none;
   }
 
@@ -213,48 +184,20 @@
   }
 }
 
-/* Film grain: a tile of SVG turbulence over the whole page, nudged around a
-   few times a second so it shimmers like film rather than sitting like a
-   texture. The layer is twice the viewport so the nudges never show an edge,
-   and only its transform animates (compositor only). Still under reduced
-   motion. */
+/* The radio static behind every page (layouts/Layout.astro, lib/static.ts):
+   a half-resolution canvas scaled up crisp, kept faint so it's a texture you
+   notice rather than noise you read through. Below everything, so full-screen pages with their own ground (the
+   NFC tap page, the signature wall) cover it. */
 @layer base {
-  .grain {
+  .radio-static {
     position: fixed;
-    inset: -50%;
-    z-index: 100;
+    inset: 0;
+    z-index: -1;
+    width: 100%;
+    height: 100%;
     pointer-events: none;
-    opacity: 0.06;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 1.6 -.3'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-    animation: grain 0.8s steps(1) infinite;
-  }
-
-  :root[data-spectrum="dark"] .grain {
-    opacity: 0.09;
-  }
-
-  @keyframes grain {
-    0% {
-      transform: translate(0, 0);
-    }
-    20% {
-      transform: translate(-3%, 2%);
-    }
-    40% {
-      transform: translate(2%, -4%);
-    }
-    60% {
-      transform: translate(-4%, -1%);
-    }
-    80% {
-      transform: translate(3%, 3%);
-    }
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .grain {
-      animation: none;
-    }
+    opacity: 0.045;
+    image-rendering: pixelated;
   }
 }
 

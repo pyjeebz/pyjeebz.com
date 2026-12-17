@@ -1,9 +1,8 @@
 ---
 // The writings as a list of titles, each tuned in like a station before it
 // comes up: it starts under static, flickers and drifts as the signal finds
-// it, then settles clear with a tick. With sound on, the static hisses
-// (lib/sound.ts). Titles come in one after another, newest first, each
-// starting before the last has settled, the way a radio scans.
+// it, then settles clear. Titles come in one after another, newest first,
+// each starting before the last has settled, the way a radio scans.
 //
 // Without JS, or with reduced motion, the titles are simply there.
 
@@ -21,7 +20,6 @@ const { writings } = Astro.props;
         <a
           href={`/writings/${w.slug}`}
           class="title block font-serif text-[1.75rem] leading-tight tracking-tight text-balance text-black"
-          data-cuelume-toggle="page"
           data-title
         >
           {w.title}
@@ -103,8 +101,6 @@ const { writings } = Astro.props;
 </style>
 
 <script>
-  import { sound } from "../lib/sound";
-
   const list = document.querySelector<HTMLElement>("[data-tuning-list]");
   if (list?.hasAttribute("data-tuning")) {
     // A beat of bare static before the first title, then each one takes
@@ -130,7 +126,6 @@ const { writings } = Astro.props;
           title.style.opacity = String(heard ** 1.5);
           title.style.transform = `translateX(${(waver * 8).toFixed(2)}px)`;
           fuzz.style.opacity = String(0.5 * (1 - signal));
-          sound.staticLevel((1 - signal) * 0.8);
           if (t < 1) {
             requestAnimationFrame(frame);
             return;
@@ -139,8 +134,6 @@ const { writings } = Astro.props;
           title.style.opacity = "";
           title.style.transform = "";
           fuzz.style.opacity = "";
-          sound.staticLevel(0);
-          sound.lock();
           resolve();
         };
         requestAnimationFrame(frame);

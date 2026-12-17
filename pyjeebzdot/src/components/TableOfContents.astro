@@ -32,7 +32,6 @@ const { headings, title } = Astro.props;
                 class="block leading-snug text-zinc-500 transition-colors hover:text-black aria-[current=true]:text-black"
                 aria-current={i === 0 ? "true" : undefined}
                 data-toc-link={heading.slug}
-                data-cuelume-toggle="page"
               >
                 {heading.text}
               </a>
